@@ -1,361 +1,503 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
 import {
-  Timer, BarChart2, Users, CalendarCheck, ArrowRight,
-  CheckCircle2, Zap, Clock, Play, ChevronRight, Star
+  Timer,
+  Clock,
+  BarChart2,
+  Users,
+  CalendarCheck,
+  ShieldCheck,
+  ArrowRight,
+  Check,
+  HardDrive,
+  Cloud,
+  Play,
+  Sliders,
 } from 'lucide-react'
 import LiveClock from '../components/LiveClock'
+import { useStudy } from '../context/StudyContext'
+import { computeStreak, computeTotals, formatDuration } from '../utils/studyStats'
+
+const personalBullets = [
+  'Zero sign-up required — data persists locally in your browser',
+  'Pomodoro, custom countdown, and subject-tagged stopwatch',
+  'Persistent global timer that stays live across every page',
+  'Real study streaks, subject breakdowns, and time-of-day trends',
+  'Task planner wired directly into focus intervals',
+  'Built-in Web Audio chimes and ambient focus soundscapes',
+]
+
+const groupBullets = [
+  'Cloud sync across devices with automatic Personal Mode import',
+  'Private study rooms with shareable 8-character invite codes',
+  'Live Socket.IO study desks showing subjects and session state',
+  'Optional host-synced Pomodoro mode for shared intervals',
+  'Granular privacy controls: Public, Friends Only, or Private',
+  'Privacy-filtered friend dashboards, leaderboard, and cheers',
+]
 
 const features = [
   {
     icon: Timer,
-    title: 'Focus Timer',
-    description: 'Pomodoro-powered sessions with smart break reminders and customizable intervals. Stay in the zone longer.',
-    color: 'blue',
-    badge: 'Most Popular',
+    title: 'Unified Focus Hub',
+    description:
+      'Switch cleanly between Pomodoro intervals, custom countdowns, and a subject-wise stopwatch. Sessions over one minute log automatically or on finish.',
+    to: '/focus',
+  },
+  {
+    icon: Clock,
+    title: 'Horological Desk Clock',
+    description:
+      'Distraction-free digital clock with 12-hour and 24-hour precision formatting, world time zones, and utility timers you can log directly to a subject.',
+    to: '/clock',
   },
   {
     icon: BarChart2,
-    title: 'Study Analytics',
-    description: 'Track your study patterns with rich charts. See weekly trends, subject breakdowns, and streak data.',
-    color: 'purple',
-    badge: null,
-  },
-  {
-    icon: Users,
-    title: 'Study Together',
-    description: 'Join virtual study rooms with peers. Stay accountable and motivated with live presence indicators.',
-    color: 'green',
-    badge: 'New',
+    title: 'True Study Analytics',
+    description:
+      'Every metric is computed from real logged sessions: calendar-day streaks, daily goal progress, subject distributions, and peak focus hours.',
+    to: '/analytics',
   },
   {
     icon: CalendarCheck,
-    title: 'Task Planning',
-    description: 'Organize assignments and deadlines. Prioritize tasks and connect them to study sessions seamlessly.',
-    color: 'orange',
-    badge: null,
+    title: 'Session-Linked Planner',
+    description:
+      'Organize coursework by subject and priority with Pomodoro estimates. Launch any task into the focus timer and track completed blocks automatically.',
+    to: '/planner',
+  },
+  {
+    icon: Users,
+    title: 'Private Study Rooms',
+    description:
+      'Create invite-only rooms for your cohort or join quiet community rooms. Run your own subject timer or follow a host-synced Pomodoro cycle.',
+    to: '/rooms',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Server-Enforced Privacy',
+    description:
+      'Decide whether your profile is Public, Friends Only, or Private, and toggle five granular visibility switches enforced before data leaves the server.',
+    to: '/friends',
   },
 ]
 
-const colorMap = {
-  blue:   { bg: 'bg-primary-50',  icon: 'text-primary-600',  border: 'border-primary-100',  badge: 'badge-blue' },
-  purple: { bg: 'bg-purple-50',   icon: 'text-purple-600',   border: 'border-purple-100',   badge: 'badge-purple' },
-  green:  { bg: 'bg-emerald-50',  icon: 'text-emerald-600',  border: 'border-emerald-100',  badge: 'badge-green' },
-  orange: { bg: 'bg-orange-50',   icon: 'text-orange-600',   border: 'border-orange-100',   badge: 'badge-orange' },
-}
-
 const steps = [
-  { number: '01', title: 'Create Your Profile', desc: 'Sign up in seconds. Set your study goals and choose your subjects.' },
-  { number: '02', title: 'Start a Focus Session', desc: 'Pick a subject, start the Pomodoro timer, and dive deep without distractions.' },
-  { number: '03', title: 'Track Your Progress', desc: 'Review your analytics dashboard to see how far you\'ve come and where to improve.' },
+  {
+    index: '01',
+    title: 'Open and choose a subject',
+    description:
+      'Start immediately in Personal Mode with Mathematics, Computer Science, Physics, or your own custom subjects—no registration wall.',
+  },
+  {
+    index: '02',
+    title: 'Focus without friction',
+    description:
+      'Run a Pomodoro block, custom timer, or stopwatch. Your active session stays pinned in the header as you check tasks or analytics.',
+  },
+  {
+    index: '03',
+    title: 'Sync when you want company',
+    description:
+      'Create a Group Mode account anytime. Local sessions, subjects, and tasks import automatically so you can study with friends seamlessly.',
+  },
 ]
-
-const testimonials = [
-  { name: 'Priya K.', role: 'Medical Student', text: 'FocusClock transformed my study routine. I\'m covering 40% more material per day.', rating: 5 },
-  { name: 'James R.', role: 'CS Undergrad', text: 'The study rooms feature is brilliant. Studying with friends online keeps me accountable.', rating: 5 },
-  { name: 'Amara L.', role: 'Law Student', text: 'The analytics showed me I was least productive after lunch. Game changer!', rating: 5 },
-]
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  show: (i = 0) => ({ opacity: 1, y: 0, transition: { delay: i * 0.1, duration: 0.5 } }),
-}
 
 export default function Landing() {
-  return (
-    <>
-      {/* ─── Hero ─────────────────────────────────────────── */}
-      <section className="hero-bg py-20 sm:py-28 overflow-hidden" id="hero">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            {/* Left: copy */}
-            <motion.div
-              initial="hidden"
-              animate="show"
-              variants={{ show: { transition: { staggerChildren: 0.1 } } }}
-            >
-              <motion.div variants={fadeUp} className="mb-4">
-                <span className="badge-blue text-xs font-semibold px-3 py-1.5">
-                  🎓 Built for students, by students
-                </span>
-              </motion.div>
-              <motion.h1
-                variants={fadeUp}
-                className="text-4xl sm:text-5xl xl:text-6xl font-extrabold text-navy-950 leading-tight mb-6"
-              >
-                Make Every{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-500 to-primary-700">
-                  Study Session
-                </span>{' '}
-                Count.
-              </motion.h1>
-              <motion.p
-                variants={fadeUp}
-                className="text-lg text-slate-600 leading-relaxed mb-8 max-w-lg"
-              >
-                Build better study habits, stay focused, and make progress together.
-                FocusClock gives you the tools to study smarter — not just longer.
-              </motion.p>
-              <motion.div variants={fadeUp} className="flex flex-wrap gap-3 mb-10">
-                <Link to="/register" id="hero-get-started" className="btn-primary px-6 py-3 text-base">
-                  <Zap className="w-5 h-5" />
-                  Get Started — It's Free
-                </Link>
-                <Link to="/dashboard" id="hero-explore-dashboard" className="btn-secondary px-6 py-3 text-base">
-                  Explore Dashboard
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </motion.div>
-              <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-5 text-sm text-slate-500">
-                {['No credit card needed', 'Free forever plan', '10,000+ students'].map(item => (
-                  <span key={item} className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                    {item}
-                  </span>
-                ))}
-              </motion.div>
-            </motion.div>
+  const { sessions, settings, subjects } = useStudy()
+  const [preview24h, setPreview24h] = useState(Boolean(settings.use24Hour))
 
-            {/* Right: live clock preview card */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.92, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="flex justify-center lg:justify-end"
-            >
-              <div className="relative">
-                {/* Glow ring */}
-                <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-primary-300/30 to-primary-500/20 blur-2xl -m-4" />
-                <div className="relative bg-white rounded-3xl shadow-[0_20px_60px_-15px_rgba(37,99,235,0.2)] border border-slate-100 p-8 min-w-[320px]">
-                  <div className="flex items-center justify-between mb-6">
-                    <div>
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Live Clock</p>
-                      <p className="text-sm text-slate-400 mt-0.5">Current time preview</p>
-                    </div>
-                    <div className="w-9 h-9 bg-primary-50 rounded-xl flex items-center justify-center">
-                      <Clock className="w-4.5 h-4.5 text-primary-600 w-[18px] h-[18px]" />
-                    </div>
+  const totals = computeTotals(sessions, 'today')
+  const streak = computeStreak(sessions)
+  const goalSeconds = (Number(settings.dailyGoalHours) || 4) * 3600
+  const goalPct = Math.min(100, Math.round((totals.todaySeconds / goalSeconds) * 100))
+
+  return (
+    <div className="bg-[#F8FAFC]">
+      {/* ─── Hero ─────────────────────────────────────────────────── */}
+      <section className="horological-grid border-b border-slate-200/80 py-16 sm:py-24">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left column: Value prop & Two-Mode CTAs */}
+            <div className="lg:col-span-7">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-200/90 shadow-hairline mb-6">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary-600" aria-hidden="true" />
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-600">
+                  Personal Local-First · Group Real-Time
+                </span>
+              </div>
+
+              <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.08] mb-5">
+                A calm, precision workspace for{' '}
+                <span className="text-primary-600">deep study sessions.</span>
+              </h1>
+
+              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl mb-8">
+                Start timing subjects, tracking streaks, and planning coursework right away in
+                local-first Personal Mode—or create a Group account for cloud sync, private
+                study rooms, and privacy-controlled friend dashboards.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 mb-8">
+                <Link
+                  to="/focus"
+                  id="hero-start-studying"
+                  className="btn-primary px-5 py-3 text-sm sm:text-base"
+                >
+                  <Play className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                  Start Studying Now
+                </Link>
+                <Link
+                  to="/register"
+                  id="hero-create-account"
+                  className="btn-secondary px-5 py-3 text-sm sm:text-base"
+                >
+                  Create Group Account
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-500">
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-600" strokeWidth={2} aria-hidden="true" />
+                  No login required for Personal Mode
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-600" strokeWidth={2} aria-hidden="true" />
+                  Automatic guest-to-cloud sync
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 text-emerald-600" strokeWidth={2} aria-hidden="true" />
+                  Granular friend privacy
+                </span>
+              </div>
+            </div>
+
+            {/* Right column: Interactive Horological LiveClock Card */}
+            <div className="lg:col-span-5">
+              <div className="bg-white border border-slate-200/90 rounded-2xl shadow-card overflow-hidden">
+                {/* Instrument header */}
+                <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Clock
+                      className="w-4 h-4 text-primary-600"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-500">
+                      Local Time
+                    </span>
                   </div>
-                  <LiveClock size="md" showDate className="mb-6" />
-                  <div className="border-t border-slate-100 pt-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs text-slate-500">Today's Focus</span>
-                      <span className="text-xs font-semibold text-primary-600">2h 45m / 4h goal</span>
+
+                  {/* Interactive 12h / 24h segmented switch */}
+                  <div
+                    className="inline-flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200/70"
+                    role="group"
+                    aria-label="Clock format"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setPreview24h(false)}
+                      aria-pressed={!preview24h}
+                      className={`px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold transition-colors ${
+                        !preview24h
+                          ? 'bg-white text-slate-900 shadow-hairline'
+                          : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      12H
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreview24h(true)}
+                      aria-pressed={preview24h}
+                      className={`px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold transition-colors ${
+                        preview24h
+                          ? 'bg-white text-slate-900 shadow-hairline'
+                          : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      24H
+                    </button>
+                  </div>
+                </div>
+
+                {/* LiveClock display */}
+                <div className="px-6 py-8 border-b border-slate-100 bg-slate-50/40">
+                  <LiveClock
+                    use24Hour={preview24h}
+                    size="md"
+                    showDate
+                    showSeconds
+                  />
+                </div>
+
+                {/* Real workspace status readout */}
+                <div className="p-5 space-y-4">
+                  <div>
+                    <div className="flex items-center justify-between text-xs mb-1.5">
+                      <span className="font-medium text-slate-600">Today&apos;s Focus Goal</span>
+                      <span className="font-mono font-semibold tabular-nums text-slate-900">
+                        {formatDuration(totals.todaySeconds)} / {settings.dailyGoalHours}h
+                      </span>
                     </div>
-                    <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                      <motion.div
-                        className="h-full bg-gradient-to-r from-primary-400 to-primary-600 rounded-full"
-                        initial={{ width: 0 }}
-                        animate={{ width: '69%' }}
-                        transition={{ duration: 1, delay: 0.5 }}
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-primary-600 rounded-full transition-all duration-500"
+                        style={{ width: `${goalPct}%` }}
                       />
                     </div>
-                    <div className="flex items-center gap-2 mt-3">
-                      <div className="flex-1 bg-primary-50 rounded-xl p-2.5 text-center">
-                        <p className="text-sm font-bold text-primary-700">6</p>
-                        <p className="text-xs text-slate-500">Sessions</p>
-                      </div>
-                      <div className="flex-1 bg-emerald-50 rounded-xl p-2.5 text-center">
-                        <p className="text-sm font-bold text-emerald-700">12</p>
-                        <p className="text-xs text-slate-500">Day Streak 🔥</p>
-                      </div>
-                      <div className="flex-1 bg-purple-50 rounded-xl p-2.5 text-center">
-                        <p className="text-sm font-bold text-purple-700">3</p>
-                        <p className="text-xs text-slate-500">Friends</p>
-                      </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2.5">
+                      <p className="font-mono text-base font-semibold tabular-nums text-slate-900">
+                        {totals.todaySessions}
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">Sessions</p>
                     </div>
+                    <div className="rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2.5">
+                      <p className="font-mono text-base font-semibold tabular-nums text-slate-900">
+                        {streak.currentStreak}d
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">Streak</p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2.5">
+                      <p className="font-mono text-base font-semibold tabular-nums text-slate-900">
+                        {subjects.length}
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">Subjects</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <Link
+                      to="/clock"
+                      className="text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors"
+                    >
+                      Open fullscreen clock
+                    </Link>
+                    <Link
+                      to="/focus"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-600 hover:text-primary-700 transition-colors"
+                    >
+                      Launch {settings.pomodoroMinutes}:00 Pomodoro
+                      <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                    </Link>
                   </div>
                 </div>
-
-                {/* Floating badges */}
-                <motion.div
-                  animate={{ y: [0, -8, 0] }}
-                  transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
-                  className="absolute -top-4 -right-4 bg-white rounded-2xl shadow-card px-3 py-2 border border-slate-100"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-base">🔥</span>
-                    <div>
-                      <p className="text-xs font-bold text-navy-900">12 Day Streak!</p>
-                      <p className="text-xs text-slate-400">Keep it up</p>
-                    </div>
-                  </div>
-                </motion.div>
-
-                <motion.div
-                  animate={{ y: [0, 8, 0] }}
-                  transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut', delay: 1.5 }}
-                  className="absolute -bottom-4 -left-4 bg-white rounded-2xl shadow-card px-3 py-2 border border-slate-100"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-base">👥</span>
-                    <div>
-                      <p className="text-xs font-bold text-navy-900">5 friends studying</p>
-                      <p className="text-xs text-slate-400">right now</p>
-                    </div>
-                  </div>
-                </motion.div>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ─── Features ─────────────────────────────────────── */}
-      <section className="py-20 bg-white" id="features">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-14">
-            <span className="badge-blue mb-3">Features</span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-navy-950 mb-4">
-              Everything you need to study better
+      {/* ─── Two-Mode Architecture Comparison ─────────────────────── */}
+      <section className="py-16 sm:py-20 bg-white border-b border-slate-200/80" id="modes">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-10">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-primary-600 mb-2">
+              Two Modes
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mb-3">
+              Start locally in seconds. Upgrade to Group Study whenever you want.
             </h2>
-            <p className="text-slate-500 max-w-2xl mx-auto">
-              From focused work sessions to collaborative rooms — FocusClock is your all-in-one study companion.
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              FocusClock never forces an account for solo work. When you sign in later, your
+              Personal Mode subjects, sessions, and tasks merge automatically into your account.
             </p>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {features.map((f, i) => {
-              const c = colorMap[f.color]
-              return (
-                <motion.div
-                  key={f.title}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
-                  whileHover={{ y: -4 }}
-                  className="card group"
-                >
-                  <div className={`w-12 h-12 ${c.bg} border ${c.border} rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-200`}>
-                    <f.icon className={`w-6 h-6 ${c.icon}`} />
-                  </div>
-                  {f.badge && (
-                    <span className={`${c.badge} badge mb-2`}>{f.badge}</span>
-                  )}
-                  <h3 className="font-bold text-navy-900 text-base mb-2">{f.title}</h3>
-                  <p className="text-slate-500 text-sm leading-relaxed">{f.description}</p>
-                  <Link
-                    to="/dashboard"
-                    className={`mt-4 text-sm font-medium ${c.icon} flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity`}
-                  >
-                    Explore <ChevronRight className="w-3.5 h-3.5" />
-                  </Link>
-                </motion.div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
 
-      {/* ─── How It Works ─────────────────────────────────── */}
-      <section className="py-20 bg-slate-50" id="how-it-works">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-14">
-            <span className="badge-blue mb-3">How It Works</span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-navy-950 mb-4">
-              Get started in minutes
-            </h2>
-            <p className="text-slate-500">Simple steps to transform how you study.</p>
-          </div>
-          <div className="grid md:grid-cols-3 gap-8">
-            {steps.map((step, i) => (
-              <motion.div
-                key={step.number}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.15 }}
-                className="relative"
-              >
-                <div className="card text-center">
-                  <div className="w-14 h-14 bg-gradient-to-br from-primary-500 to-primary-700 rounded-2xl flex items-center justify-center text-white text-xl font-extrabold mx-auto mb-4 shadow-button">
-                    {step.number}
-                  </div>
-                  <h3 className="font-bold text-navy-900 text-base mb-2">{step.title}</h3>
-                  <p className="text-slate-500 text-sm leading-relaxed">{step.desc}</p>
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Personal Mode Card */}
+            <div className="bg-[#F8FAFC] border border-slate-200/90 rounded-2xl p-6 sm:p-8 flex flex-col">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="w-10 h-10 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center">
+                  <HardDrive
+                    className="w-5 h-5 text-slate-700"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 </div>
-                {i < steps.length - 1 && (
-                  <div className="hidden md:block absolute top-1/2 right-0 translate-x-1/2 -translate-y-1/2 z-10">
-                    <ArrowRight className="w-5 h-5 text-primary-300" />
-                  </div>
-                )}
-              </motion.div>
-            ))}
-          </div>
-          <div className="text-center mt-10">
-            <Link to="/register" id="how-it-works-cta" className="btn-primary px-8 py-3 text-base inline-flex">
-              <Play className="w-4 h-4" />
-              Start Your First Session
-            </Link>
-          </div>
-        </div>
-      </section>
+                <span className="badge-slate font-mono text-[11px]">NO LOGIN REQUIRED</span>
+              </div>
 
-      {/* ─── Testimonials ─────────────────────────────────── */}
-      <section className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <span className="badge-blue mb-3">Testimonials</span>
-            <h2 className="text-3xl font-bold text-navy-950 mb-3">Loved by students worldwide</h2>
-          </div>
-          <div className="grid md:grid-cols-3 gap-6">
-            {testimonials.map((t, i) => (
-              <motion.div
-                key={t.name}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.12 }}
-                className="card"
-              >
-                <div className="flex gap-0.5 mb-3">
-                  {Array.from({ length: t.rating }).map((_, j) => (
-                    <Star key={j} className="w-4 h-4 text-amber-400 fill-amber-400" />
-                  ))}
-                </div>
-                <p className="text-slate-600 text-sm leading-relaxed mb-4">"{t.text}"</p>
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 bg-gradient-to-br from-primary-400 to-primary-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                    {t.name[0]}
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-navy-900">{t.name}</p>
-                    <p className="text-xs text-slate-400">{t.role}</p>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
+              <h3 className="font-display text-xl font-bold text-slate-900 mb-1.5">
+                Personal Mode
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed mb-6">
+                Everything you need for distraction-free individual study, persisted directly in
+                your browser&apos;s local storage.
+              </p>
 
-      {/* ─── CTA Banner ───────────────────────────────────── */}
-      <section className="py-20 bg-gradient-to-br from-primary-600 to-primary-800">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-              Ready to study smarter?
-            </h2>
-            <p className="text-primary-200 text-lg mb-8">
-              Join thousands of students already using FocusClock to build better study habits.
-            </p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Link to="/register" id="cta-register" className="bg-white text-primary-700 font-semibold px-8 py-3 rounded-xl hover:bg-primary-50 transition-colors shadow-lg inline-flex items-center gap-2">
-                <Zap className="w-5 h-5" />
-                Get Started Free
-              </Link>
-              <Link to="/login" className="border border-primary-400 text-white font-semibold px-8 py-3 rounded-xl hover:bg-primary-700 transition-colors inline-flex items-center gap-2">
-                Sign In
-                <ArrowRight className="w-4 h-4" />
+              <ul className="space-y-2.5 mb-8 flex-1">
+                {personalBullets.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5 text-sm text-slate-700">
+                    <Check
+                      className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <Link to="/focus" className="btn-secondary w-full py-2.5">
+                Start in Personal Mode
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </div>
-          </motion.div>
+
+            {/* Group Mode Card */}
+            <div className="bg-white border border-primary-200 rounded-2xl p-6 sm:p-8 shadow-card flex flex-col">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="w-10 h-10 rounded-xl bg-primary-50 border border-primary-100 flex items-center justify-center">
+                  <Cloud
+                    className="w-5 h-5 text-primary-600"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </div>
+                <span className="badge-blue font-mono text-[11px]">CLOUD SYNC &amp; SOCIAL</span>
+              </div>
+
+              <h3 className="font-display text-xl font-bold text-slate-900 mb-1.5">
+                Group Mode
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed mb-6">
+                Full MongoDB cloud persistence plus real-time private study rooms and
+                privacy-filtered accountability with friends.
+              </p>
+
+              <ul className="space-y-2.5 mb-8 flex-1">
+                {groupBullets.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5 text-sm text-slate-700">
+                    <Check
+                      className="w-4 h-4 text-primary-600 flex-shrink-0 mt-0.5"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <Link to="/register" className="btn-primary w-full py-2.5">
+                Create Group Account
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
-    </>
+
+      {/* ─── Feature Grid ─────────────────────────────────────────── */}
+      <section className="py-16 sm:py-20 border-b border-slate-200/80" id="features">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-10">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-primary-600 mb-2">
+              Capabilities
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mb-3">
+              Designed like an instrument, not a noisy dashboard.
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Every tool connects to the same study log—so timers, planner tasks, analytics,
+              and study rooms stay continuously in sync.
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {features.map((f) => (
+              <Link
+                key={f.title}
+                to={f.to}
+                className="group bg-white border border-slate-200/80 rounded-2xl p-6 shadow-card transition-all duration-150 hover:border-slate-300 hover:shadow-card-hover flex flex-col"
+              >
+                <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center mb-4 group-hover:bg-primary-50 group-hover:border-primary-100 transition-colors">
+                  <f.icon
+                    className="w-4.5 h-4.5 w-[18px] h-[18px] text-slate-700 group-hover:text-primary-600 transition-colors"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                </div>
+                <h3 className="font-display font-semibold text-base text-slate-900 mb-2">
+                  {f.title}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed flex-1">
+                  {f.description}
+                </p>
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary-600 group-hover:text-primary-700">
+                  Open tool
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── How It Works ─────────────────────────────────────────── */}
+      <section className="py-16 sm:py-20 bg-white border-b border-slate-200/80" id="how-it-works">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-10">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-primary-600 mb-2">
+              Workflow
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+              Three steps from opening the tab to logged progress.
+            </h2>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {steps.map((step) => (
+              <div
+                key={step.index}
+                className="bg-[#F8FAFC] border border-slate-200/80 rounded-2xl p-6"
+              >
+                <span className="inline-block font-mono text-xs font-semibold tabular-nums text-primary-600 bg-primary-50 border border-primary-100 rounded-md px-2 py-0.5 mb-4">
+                  {step.index}
+                </span>
+                <h3 className="font-display font-semibold text-base text-slate-900 mb-2">
+                  {step.title}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{step.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── Final Action Band ────────────────────────────────────── */}
+      <section className="py-16 sm:py-20">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white border border-slate-200/90 rounded-2xl p-8 sm:p-10 shadow-card flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div className="max-w-xl">
+              <div className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-widest text-slate-500 mb-2">
+                <Sliders className="w-3.5 h-3.5 text-primary-600" strokeWidth={1.75} aria-hidden="true" />
+                Ready when you are
+              </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mb-2">
+                Begin your next focus block cleanly.
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600">
+                Open the timer immediately without an account, or register to invite friends into
+                a private study room.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 flex-shrink-0">
+              <Link to="/focus" className="btn-primary px-5 py-3">
+                <Play className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+                Start Studying Now
+              </Link>
+              <Link to="/register" className="btn-secondary px-5 py-3">
+                Create Group Account
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   )
 }

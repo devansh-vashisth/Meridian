@@ -1,143 +1,206 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { Clock, Lock, Mail, ArrowRight, Eye, EyeOff, Sparkles } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
+import {
+  Clock,
+  Lock,
+  User,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  Timer,
+} from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
 
 export default function Login() {
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
+  const location = useLocation()
+  const { login, isAuthenticated, authError, clearError } = useAuth()
+
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [fieldError, setFieldError] = useState('')
 
-  const handleSubmit = (e) => {
+  const destination = location.state?.from || '/dashboard'
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(destination, { replace: true })
+    }
+  }, [isAuthenticated, navigate, destination])
+
+  useEffect(() => {
+    return () => clearError()
+  }, [clearError])
+
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    setIsLoading(true)
-    setTimeout(() => {
-      setIsLoading(false)
-      navigate('/dashboard')
-    }, 600)
+    setFieldError('')
+    clearError()
+
+    const trimmedId = identifier.trim()
+    if (!trimmedId) {
+      setFieldError('Enter your email address or username.')
+      return
+    }
+    if (!password) {
+      setFieldError('Enter your password.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      await login({ identifier: trimmedId, email: trimmedId, password })
+      navigate(destination, { replace: true })
+    } catch {
+      // Error surfaced via authError
+    } finally {
+      setSubmitting(false)
+    }
   }
 
-  const handleDemoLogin = () => {
-    setEmail('jane@example.com')
-    setPassword('demopassword')
-    setIsLoading(true)
-    setTimeout(() => {
-      setIsLoading(false)
-      navigate('/dashboard')
-    }, 400)
-  }
+  const displayError = fieldError || authError
 
   return (
-    <div className="py-12 sm:py-20 px-4 flex items-center justify-center bg-slate-50 min-h-[calc(100vh-4rem)]">
-      <motion.div
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md"
-      >
-        <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center gap-2 mb-3">
+    <div className="py-12 sm:py-16 px-4 flex items-center justify-center bg-[#F8FAFC] min-h-[calc(100vh-4rem)]">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-7">
+          <Link to="/" className="inline-flex items-center justify-center mb-4">
             <div className="w-10 h-10 bg-primary-600 rounded-xl flex items-center justify-center shadow-button">
-              <Clock className="w-5 h-5 text-white" />
+              <Clock className="w-5 h-5 text-white" strokeWidth={2} aria-hidden="true" />
             </div>
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-950">Welcome back</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Sign in to track sessions and sync study streaks.
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            Sign in to FocusClock
+          </h1>
+          <p className="text-sm text-slate-600 mt-1.5">
+            Access cloud sync, private study rooms, and friend dashboards.
           </p>
         </div>
 
-        <div className="card p-6 sm:p-8 shadow-card border border-slate-100 bg-white">
-          <button
-            type="button"
-            onClick={handleDemoLogin}
-            className="w-full mb-6 py-2.5 px-4 bg-primary-50 hover:bg-primary-100 text-primary-700 border border-primary-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
-          >
-            <Sparkles className="w-4 h-4 text-primary-600" />
-            1-Click Demo Login (Instant Access)
-          </button>
-
-          <div className="relative mb-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200" />
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-card">
+          {displayError && (
+            <div
+              role="alert"
+              className="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-200/80 flex items-start gap-2.5 text-rose-800"
+            >
+              <AlertCircle
+                className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <p className="text-xs font-medium leading-relaxed">{displayError}</p>
             </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-3 text-slate-400 font-medium">Or continue with email</span>
-            </div>
-          </div>
+          )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-              <label className="form-label text-xs">Email address</label>
+              <label htmlFor="login-identifier" className="form-label">
+                Email or username
+              </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <User
+                  className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 <input
-                  type="email"
+                  id="login-identifier"
+                  name="identifier"
+                  type="text"
+                  autoComplete="username"
                   required
-                  placeholder="name@university.edu"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="form-input pl-10 text-sm"
+                  placeholder="you@university.edu or username"
+                  value={identifier}
+                  onChange={(e) => {
+                    setIdentifier(e.target.value)
+                    if (fieldError) setFieldError('')
+                  }}
+                  className="form-input pl-10"
                 />
               </div>
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="form-label text-xs mb-0">Password</label>
-                <a href="#" className="text-xs text-primary-600 hover:underline">Forgot password?</a>
-              </div>
+              <label htmlFor="login-password" className="form-label">
+                Password
+              </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock
+                  className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 <input
+                  id="login-password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   required
-                  placeholder="••••••••"
+                  placeholder="Enter your password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="form-input pl-10 pr-10 text-sm"
+                  onChange={(e) => {
+                    setPassword(e.target.value)
+                    if (fieldError) setFieldError('')
+                  }}
+                  className="form-input pl-10 pr-10"
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-700 transition-colors"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                  )}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center">
-              <input
-                id="remember-me"
-                type="checkbox"
-                defaultChecked
-                className="w-4 h-4 rounded text-primary-600 focus:ring-primary-500 border-slate-300"
-              />
-              <label htmlFor="remember-me" className="ml-2 text-xs text-slate-600">
-                Keep me signed in
-              </label>
-            </div>
-
             <button
               type="submit"
-              disabled={isLoading}
-              className="btn-primary w-full justify-center py-2.5 text-sm shadow-button"
+              disabled={submitting}
+              className="btn-primary w-full py-2.5 mt-1"
             >
-              {isLoading ? 'Signing in...' : 'Sign In'}
-              <ArrowRight className="w-4 h-4" />
+              {submitting ? 'Signing in...' : 'Sign In'}
+              <ArrowRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
           </form>
 
-          <p className="text-center text-xs text-slate-500 mt-6">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-primary-600 font-semibold hover:underline">
+          <p className="text-[11px] text-slate-500 text-center mt-4 leading-relaxed">
+            Any local Personal Mode sessions on this browser sync automatically when you sign in.
+          </p>
+
+          <div className="relative my-5">
+            <div className="absolute inset-0 flex items-center" aria-hidden="true">
+              <div className="w-full border-t border-slate-200/80" />
+            </div>
+            <div className="relative flex justify-center text-[11px]">
+              <span className="bg-white px-3 text-slate-400 font-medium">Or study solo</span>
+            </div>
+          </div>
+
+          <Link
+            to="/focus"
+            className="btn-secondary w-full py-2.5 text-xs sm:text-sm"
+          >
+            <Timer className="w-4 h-4 text-primary-600" strokeWidth={1.75} aria-hidden="true" />
+            Continue in Personal Mode (No Account Needed)
+          </Link>
+
+          <p className="text-center text-xs text-slate-600 mt-6">
+            New to Group Mode?{' '}
+            <Link to="/register" className="text-primary-600 font-semibold hover:text-primary-700">
               Create an account
             </Link>
           </p>
         </div>
-      </motion.div>
+      </div>
     </div>
   )
 }

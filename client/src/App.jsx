@@ -9,6 +9,7 @@ import Focus from './pages/Focus'
 import Analytics from './pages/Analytics'
 import Planner from './pages/Planner'
 import Friends from './pages/Friends'
+import FriendDashboard from './pages/FriendDashboard'
 import Rooms from './pages/Rooms'
 import RoomDetail from './pages/RoomDetail'
 import Settings from './pages/Settings'
@@ -19,14 +20,14 @@ import NotFound from './pages/NotFound'
 export default function App() {
   return (
     <Routes>
-      {/* Public / marketing routes */}
+      {/* Public / marketing and auth routes */}
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
       </Route>
 
-      {/* App routes with sidebar */}
+      {/* Workspace routes with persistent sidebar & header */}
       <Route element={<DashboardLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/clock" element={<Clock />} />
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/analytics" element={<Analytics />} />
         <Route path="/planner" element={<Planner />} />
         <Route path="/friends" element={<Friends />} />
+        <Route path="/friends/:id" element={<FriendDashboard />} />
         <Route path="/rooms" element={<Rooms />} />
         <Route path="/rooms/:id" element={<RoomDetail />} />
         <Route path="/settings" element={<Settings />} />
