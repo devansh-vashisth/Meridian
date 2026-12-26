@@ -1,31 +1,51 @@
 import mongoose from 'mongoose';
 
-/**
- * Connects to MongoDB using the MONGODB_URI environment variable.
- * Throws an error (and exits cleanly) if the URI is absent.
- * Never logs credentials; only logs the sanitised host.
- */
+const DEFAULT_FALLBACK_URI = 'mongodb://127.0.0.1:27017';
+
 const connectDB = async () => {
   const uri = process.env.MONGODB_URI;
+  const dbName = process.env.DB_NAME || 'focusclock';
+  const isProd = process.env.NODE_ENV === 'production';
 
   if (!uri) {
-    console.error(
-      '[DB] ✖  MONGODB_URI is not set.\n' +
-        '       Copy server/.env.example → server/.env and fill in your connection string.'
-    );
+    console.error('[DB] MONGODB_URI is not set.');
     process.exit(1);
   }
 
   try {
     const conn = await mongoose.connect(uri, {
-      // These options are the defaults in Mongoose 8, listed for clarity:
-      serverSelectionTimeoutMS: 5000, // fail fast during dev
+      dbName,
+      serverSelectionTimeoutMS: 5000,
     });
 
-    // Log only the host — never log the full URI (it may contain a password)
-    console.log(`[DB] ✔  MongoDB connected: ${conn.connection.host}`);
+    console.log(`[DB] ✔ MongoDB connected: ${conn.connection.host}/${dbName}`);
+    return conn;
   } catch (err) {
-    console.error(`[DB] ✖  MongoDB connection failed: ${err.message}`);
+    console.error(`[DB] ✖ Primary MongoDB connection failed: ${err.message}`);
+
+    if (!isProd) {
+      const fallbackUri = process.env.MONGODB_FALLBACK_URI || DEFAULT_FALLBACK_URI;
+      if (fallbackUri !== uri) {
+        console.warn(
+          `[DB] ⚠ Non-production fallback: attempting local MongoDB at ${fallbackUri}/${dbName}…`
+        );
+        try {
+          const fallbackConn = await mongoose.connect(fallbackUri, {
+            dbName,
+            serverSelectionTimeoutMS: 5000,
+          });
+          console.log(
+            `[DB] ✔ MongoDB connected (fallback): ${fallbackConn.connection.host}/${dbName}`
+          );
+          return fallbackConn;
+        } catch (fallbackErr) {
+          console.error(
+            `[DB] ✖ Fallback MongoDB connection failed: ${fallbackErr.message}`
+          );
+        }
+      }
+    }
+
     process.exit(1);
   }
 };
