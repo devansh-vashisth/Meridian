@@ -1,0 +1,16 @@
+{
+  "name": "focusclock",
+  "private": true,
+  "version": "1.0.0",
+  "description": "FocusClock monorepo root",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:client": "npm --prefix client run dev",
+    "dev:server": "npm --prefix server run dev",
+    "build": "npm --prefix client run build",
+    "lint": "npm --prefix client run lint",
+    "test": "npm --prefix server test",
+    "install:all": "npm --prefix client install && npm --prefix server install"
+  }
+}
